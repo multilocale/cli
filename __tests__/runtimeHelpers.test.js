@@ -249,6 +249,31 @@ describe('filesystem discovery and local configuration', () => {
     expect(() => getFiles()).not.toThrow()
     expect(getFiles()).not.toEqual(expect.arrayContaining(['/dangling-link']))
   })
+
+  it('reads and writes the main Android source set, not the debug one', async () => {
+    const shell = fs.mkdtempSync(path.join(os.tmpdir(), 'multilocale-android-'))
+    for (const sourceSet of ['debug', 'main']) {
+      fs.mkdirSync(path.join(shell, 'app', 'src', sourceSet), {
+        recursive: true,
+      })
+      fs.writeFileSync(
+        path.join(shell, 'app', 'src', sourceSet, 'AndroidManifest.xml'),
+        '<manifest />',
+      )
+    }
+    const getAndroidManifest = (await import('../getAndroidManifest.js'))
+      .default
+    const getAndroidResPath = (await import('../getAndroidResPath.js')).default
+
+    process.chdir(shell)
+    try {
+      expect(getAndroidManifest()).toBe('/app/src/main/AndroidManifest.xml')
+      expect(getAndroidResPath()).toBe(path.join('app', 'src', 'main', 'res'))
+    } finally {
+      process.chdir(directory)
+      fs.rmSync(shell, { force: true, recursive: true })
+    }
+  })
 })
 
 describe('legacy session compatibility helpers', () => {

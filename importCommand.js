@@ -294,6 +294,9 @@ function importCommand() {
           }
 
           const keys = Object.keys(key2locale2phrase)
+          // Each reason the local CLI could not translate, printed once: a
+          // missing or signed-out CLI fails every string the same way.
+          const localFailures = new Set()
 
           for (let k = 0; k < keys.length; k += 1) {
             const key = keys[k]
@@ -336,6 +339,13 @@ function importCommand() {
                       translationModel = localResult.model
                       usedLocalLlm = true
                     } catch (localError) {
+                      if (!localFailures.has(localError.message)) {
+                        localFailures.add(localError.message)
+                        print(
+                          `local translation unavailable: ${localError.message}`,
+                        )
+                        print('falling back to multilocale API...')
+                      }
                       const result = await translateString({ string, to, from })
                       translation = result.translation
                     }

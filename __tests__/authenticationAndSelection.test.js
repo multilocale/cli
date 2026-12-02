@@ -200,6 +200,23 @@ describe('credential resolution', () => {
     expect(mocks.login).toHaveBeenCalledOnce()
     expect(mocks.setAccessTokenForClient).toHaveBeenCalledWith('access-token')
   })
+
+  it('never opens a login for a caller that forbids it, even on a terminal', async () => {
+    mocks.resolveCredential.mockReturnValue({ mode: 'none' })
+    Object.defineProperty(process.stdin, 'isTTY', {
+      configurable: true,
+      value: true,
+    })
+    Object.defineProperty(process.stdout, 'isTTY', {
+      configurable: true,
+      value: true,
+    })
+
+    await expect(ensureAuth({ interactive: false })).rejects.toThrow(
+      'Run multilocale login or set MULTILOCALE_API_KEY.',
+    )
+    expect(mocks.login).not.toHaveBeenCalled()
+  })
 })
 
 describe('project selection', () => {
@@ -293,6 +310,8 @@ describe('agent-first command adapters', () => {
     process.env.MULTILOCALE_APP_URL = 'http://localhost:4173'
     await login()
     expect(mocks.loginWithBrowser).toHaveBeenCalledWith({
+      productName: 'Multilocale',
+      colorPrimary: '#2390ff',
       appUrl: 'http://localhost:4173',
       getApiUrl: expect.any(Function),
       binaryName: 'multilocale',

@@ -3,6 +3,7 @@ import agentfirstLoginCommand from '@monorepool/agentfirst/loginCommand.js'
 import { setApiKeyForMultilocaleClient } from '@multilocale/client/apiKey.js'
 import getProjectsModule from '@multilocale/client/getProjects.js'
 
+import brand from './brand.js'
 import __module1 from './cliConfig.js'
 import packageJson from './package.json' with { type: 'json' }
 import session from './sessionStore.js'
@@ -28,6 +29,7 @@ async function verify() {
 
 function loginCommand() {
   return agentfirstLoginCommand({
+    ...brand,
     binaryName: BINARY_NAME,
     appUrl: getAppUrl(),
     getApiUrl,

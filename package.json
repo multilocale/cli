@@ -1,10 +1,13 @@
 {
   "name": "multilocale",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": false,
   "description": "Multilocale CLI — software localization projects, phrases, translation files and machine translation from the terminal. npx multilocale",
   "license": "Apache-2.0",
-  "repository": "github:multilocale/cli",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/multilocale/cli.git"
+  },
   "homepage": "https://www.multilocale.com/developers/",
   "author": "Multilocale",
   "type": "module",
@@ -17,7 +20,7 @@
   },
   "main": "./dist/index.js",
   "bin": {
-    "multilocale": "./bin/multilocale.js"
+    "multilocale": "bin/multilocale.js"
   },
   "engines": {
     "node": ">=18.0.0"
@@ -50,7 +53,9 @@
     "commander": "8.3.0",
     "fs-extra": "10.1.0",
     "inquirer": "8.2.5",
+    "js-yaml": "4.1.1",
     "node-localstorage": "2.2.1",
+    "oxc-parser": "0.139.0",
     "xml2js": "0.4.23"
   },
   "devDependencies": {

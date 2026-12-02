@@ -272,13 +272,58 @@ file formats, so the flag is reported as ignored there.
 ### Audits
 
 ```bash
+multilocale missing      # keys the code uses that the project lacks, or lacks in some locales
 multilocale duplicates   # keys sharing the same default-language value
 multilocale unused       # keys not referenced in any local source file
+```
+
+`missing` parses the code and compares every key it finds with your
+translation files, or with the project's published dictionaries:
+
+```bash
+multilocale missing                             # presets detected from the manifests
+multilocale missing apps/web --unused --json    # also keys no code uses
+multilocale missing --project my-app --organization <id>   # no login needed
+multilocale missing --entry "src/index.tsx,src/pages/**/*.tsx"   # monorepos
+```
+
+```
+compared with local translation files, 12 locales, source en
+Scanned 294 files with i18next: 2140 usages of 1297 keys, 3 built at runtime
+
+Missing from the project (2)
+  "checkout.coupon"  src/pages/checkout.tsx:41
+  "Whole tooth"  src/components/Chart.tsx:33  [inferred from a dynamic call]
+
+Not translated in every locale (1)
+  "items"  plural forms missing in 1  src/pages/cart.tsx:18
+```
+
+It reads i18next, next-intl, Lingui, FormatJS, vue-i18n and
+@multilocale/react in JavaScript and TypeScript, Swift and SwiftUI, Android
+resources in Kotlin, Java and XML, Flutter, gettext in Python, Django and
+Jinja, Rails in Ruby, ERB and HAML, Laravel in PHP and Blade, and Jekyll's
+Liquid, each with a parser for its language rather than a text search. It
+exits 1 on findings, so it can gate CI (`--fail-on missing`, `partial`,
+`stale` or `none`). Scanning JavaScript needs Node.js ^20.19 or >=22.12, the
+range of the `oxc-parser` package it uses; every other command still runs on
+Node 18.
+
+Gaps kept on purpose, such as a key left unset so its fallback shows, go in
+`multilocale.baseline.json` next to `multilocale.json`, each with a reason.
+`missing` reports them as accepted and fails only on new ones;
+`--write-baseline` records the current gaps and keeps the reasons. `--files
+<paths>` checks only the keys those files use, which is what a pre-commit hook
+asks about a commit:
+
+```bash
+multilocale missing apps/web --files apps/web/src/Cart.tsx --fail-on missing
 ```
 
 `unused` scans JavaScript sources (`.js`, `.jsx`, `.ts`, `.tsx`, `.cjs`,
 `.mjs`) for each key; keys assembled dynamically at runtime will look unused,
 so treat the output as candidates. Android projects are not supported yet.
+`missing --unused` lists unused keys for every language `missing` reads.
 
 ### Skills
 
@@ -296,12 +341,21 @@ multilocale schema projects create   # one command's arguments and flags
 
 ## Machine translation
 
-`add` and `localize` accept `-m/--model` to pick the translation model:
+`add`, `localize` and `import` translate first with the `claude` CLI (or
+`codex` when `claude` is missing) when one is installed and signed in, on your
+own account: one call per phrase covers every locale and can take a minute or
+more. Without one, or when it fails, they print why
+(`local translation unavailable: …`) and translate through the Multilocale API
+instead.
+
+`add` and `localize` accept `-m/--model` to pick the API's model:
 `gpt-6-luna` (default), `gpt-5-mini`, `gemini-3.5-flash`, or
-`claude-haiku-4-5`. `add` also accepts `-c/--context` — a free-text hint
-passed to the model. For short or ambiguous UI strings, always pass the
-product domain, what the word means there, and the UI role; an isolated
-two-word string routinely machine-translates to the wrong sense.
+`claude-haiku-4-5`. When that model fails, the command stops and stores
+nothing; run it again or pick another model. `add` also accepts
+`-c/--context` — a free-text hint passed to the model, local or API. For
+short or ambiguous UI strings, always pass the product domain, what the word
+means there, and the UI role; an isolated two-word string routinely
+machine-translates to the wrong sense.
 
 ```bash
 multilocale add "Max guests" \

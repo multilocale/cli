@@ -39,8 +39,12 @@ function rehydrateClientSession() {
 //
 // With nothing stored: on a TTY the historical auto browser login stays;
 // headless it throws immediately with instructions naming both ways in,
-// instead of opening a browser and blocking for five minutes.
-export default async function ensureAuth() {
+// instead of opening a browser and blocking for five minutes. A caller that
+// must never open one, such as a git hook run from a terminal, passes
+// `interactive: false`.
+export default async function ensureAuth({
+  interactive = isInteractive(),
+} = {}) {
   let resolved = resolveCredential({ session, envKeyName: ENV_KEY_NAME })
 
   if (resolved.mode === 'token') {
@@ -68,7 +72,7 @@ export default async function ensureAuth() {
     return resolved
   }
 
-  if (!isInteractive()) {
+  if (!interactive) {
     throw new Error(
       loginInstructions({
         binaryName: BINARY_NAME,

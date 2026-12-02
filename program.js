@@ -13,6 +13,7 @@ import importCommand from './importCommand.js'
 import localizeCommand from './localizeCommand.js'
 import loginCommand from './loginCommand.js'
 import logoutCommand from './logoutCommand.js'
+import missingCommand from './missingCommand.js'
 import packageJson from './package.json' with { type: 'json' }
 import phrasesCommand from './phrasesCommand.js'
 import projectsCommand from './projectsCommand.js'
@@ -36,6 +37,7 @@ program
   .addCommand(localizeCommand())
   .addCommand(loginCommand())
   .addCommand(logoutCommand())
+  .addCommand(missingCommand())
   .addCommand(phrasesCommand())
   .addCommand(projectsCommand())
   // `schema` receives the composed program so it describes the CLI exactly as

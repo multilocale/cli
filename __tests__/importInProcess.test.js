@@ -159,6 +159,11 @@ describe('import workflow in process', () => {
     expectConsoleError(
       'These files are nested: add "nested": true to multilocale.json (or pass --nested to download) to get them back in the same shape.',
     )
+    // Once, however many strings the API translated instead.
+    expectConsoleError(
+      'local translation unavailable: local translation disabled in tests',
+    )
+    expectConsoleError('falling back to multilocale API...')
     expectConsoleError(
       'es: translated key checkout.failed to Payment failed (es)',
     )
@@ -207,6 +212,70 @@ describe('import workflow in process', () => {
     expect(mocks.printJson).toHaveBeenCalledWith(
       expect.objectContaining({ ok: true, phrases: phrases.length }),
     )
+  })
+
+  it('says once per reason which strings the API translated instead', async () => {
+    fs.mkdirSync(path.join(directory, 'translations'), { recursive: true })
+    fs.writeFileSync(
+      path.join(directory, 'translations', 'en.json'),
+      JSON.stringify({
+        farewell: 'Goodbye',
+        greeting: 'Hello',
+        thanks: 'Thank you',
+      }),
+    )
+    mocks.files = ['/translations/en.json']
+    mocks.translateStringLocal.mockImplementation(async ({ string, to }) => {
+      if (string === 'Hello') {
+        return { value: `${string} [${to}]`, model: 'claude' }
+      }
+
+      if (string === 'Goodbye') {
+        throw new Error('claude execution failed: timed out')
+      }
+
+      throw localTranslationError
+    })
+    expectConsoleError('import into multilocale.com')
+    expectConsoleError('Javascript project detected')
+    expectConsoleError(format({ locales: project.locales, paths: mocks.paths }))
+    expectConsoleError(
+      'No matching files for path translations/%lang%.json and locale es',
+    )
+    expectConsoleError(
+      'No matching files for path translations/%lang%.json and locale fr',
+    )
+    expectConsoleError('Found 1 files in 1 locales:')
+    expectConsoleError('  /translations/en.json')
+    expectConsoleError('en: Found 3 phrases')
+    expectConsoleError(
+      'local translation unavailable: claude execution failed: timed out',
+    )
+    expectConsoleError(
+      'local translation unavailable: local translation disabled in tests',
+    )
+    expectConsoleError('falling back to multilocale API...')
+    expectConsoleError('falling back to multilocale API...')
+    expectConsoleError('es: translated key farewell to Goodbye (es)')
+    expectConsoleError('fr: translated key farewell to Goodbye (fr)')
+    expectConsoleError('es: translated key greeting to Hello [es]')
+    expectConsoleError('fr: translated key greeting to Hello [fr]')
+    expectConsoleError('es: translated key thanks to Thank you (es)')
+    expectConsoleError('fr: translated key thanks to Thank you (fr)')
+
+    await invoke(['--json'])
+
+    const phrases = mocks.addPhrases.mock.calls[0][0]
+    expect(
+      phrases.find(
+        phrase => phrase.key === 'greeting' && phrase.language === 'es',
+      ),
+    ).toMatchObject({ googleTranslate: false, model: 'claude' })
+    expect(
+      phrases.find(
+        phrase => phrase.key === 'farewell' && phrase.language === 'fr',
+      ),
+    ).toMatchObject({ googleTranslate: true, value: 'Goodbye (fr)' })
   })
 
   it('refuses nested input when flattening was explicitly disabled', async () => {
